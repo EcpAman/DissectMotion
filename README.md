@@ -35,6 +35,10 @@ Or use the bundled local FFmpeg helper:
 npm run frames:extract -- input.mp4 public/frames
 ```
 
+The bundled helper exports high-quality JPG frames, upscales to a 1920px-wide
+sequence for crisp canvas rendering, and removes the baked-in lower-right symbol
+from the supplied watch footage.
+
 Frames should be named:
 
 ```text

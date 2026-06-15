@@ -4,7 +4,8 @@ export default function Navbar() {
   return (
     <header className="site-nav" aria-label="Primary navigation">
       <a className="site-logo" href="#top" aria-label="HOROLOGE home">
-        HOROLOGE
+        <span>HOROLOGE</span>
+        <small>Atelier Series</small>
       </a>
 
       <nav className="site-links" aria-label="Showcase sections">
@@ -14,6 +15,10 @@ export default function Navbar() {
           </a>
         ))}
       </nav>
+
+      <a className="nav-action" href="#experience">
+        Explore
+      </a>
     </header>
   );
 }

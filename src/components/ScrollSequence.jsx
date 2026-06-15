@@ -9,7 +9,8 @@ const DEFAULT_FRAME_COUNT = 240;
 const DEFAULT_FRAME_ROOT = "/frames";
 const DEFAULT_EXTENSION = "jpg";
 const DEFAULT_PAD = 4;
-const MAX_DEVICE_PIXEL_RATIO = 2;
+const MAX_DEVICE_PIXEL_RATIO = 3;
+const MAX_CANVAS_PIXELS = 7680 * 4320;
 const PRELOAD_CONCURRENCY = 8;
 const LAST_FRAME_HOLD_START = 0.9;
 
@@ -74,6 +75,14 @@ function loadImage(src) {
   });
 }
 
+function resolveCanvasPixelRatio() {
+  const desiredRatio = Math.min(window.devicePixelRatio || 1, MAX_DEVICE_PIXEL_RATIO);
+  const viewportPixels = Math.max(1, window.innerWidth * window.innerHeight);
+  const maxRatio = Math.sqrt(MAX_CANVAS_PIXELS / viewportPixels);
+
+  return Math.max(1, Math.min(desiredRatio, maxRatio));
+}
+
 async function preloadFrames(sources, onProgress) {
   const images = new Array(sources.length);
   let nextIndex = 0;
@@ -101,23 +110,23 @@ async function preloadFrames(sources, onProgress) {
 
 function drawBackdrop(ctx, width, height, progress) {
   const base = ctx.createLinearGradient(0, 0, width, height);
-  base.addColorStop(0, "#020206");
-  base.addColorStop(0.5, "#070712");
-  base.addColorStop(1, "#020204");
+  base.addColorStop(0, "#030305");
+  base.addColorStop(0.42, "#0b0c12");
+  base.addColorStop(1, "#020203");
   ctx.fillStyle = base;
   ctx.fillRect(0, 0, width, height);
 
   const spotlight = ctx.createRadialGradient(
-    width * 0.54,
-    height * 0.45,
+    width * 0.62,
+    height * 0.44,
     Math.min(width, height) * 0.04,
-    width * 0.5,
+    width * 0.57,
     height * 0.48,
-    Math.max(width, height) * (0.58 + progress * 0.08),
+    Math.max(width, height) * (0.46 + progress * 0.08),
   );
-  spotlight.addColorStop(0, "rgba(255, 248, 224, 0.22)");
-  spotlight.addColorStop(0.3, "rgba(70, 92, 162, 0.14)");
-  spotlight.addColorStop(0.58, "rgba(84, 56, 143, 0.08)");
+  spotlight.addColorStop(0, "rgba(255, 244, 214, 0.2)");
+  spotlight.addColorStop(0.28, "rgba(75, 100, 150, 0.18)");
+  spotlight.addColorStop(0.58, "rgba(90, 74, 90, 0.09)");
   spotlight.addColorStop(1, "rgba(2, 2, 6, 0)");
   ctx.fillStyle = spotlight;
   ctx.fillRect(0, 0, width, height);
@@ -126,34 +135,97 @@ function drawBackdrop(ctx, width, height, progress) {
 function drawImageContain(ctx, image, width, height, progress) {
   const imageWidth = image.naturalWidth || image.width;
   const imageHeight = image.naturalHeight || image.height;
-  const containScale = Math.min(width / imageWidth, height / imageHeight);
-  const scale = containScale * (0.96 + progress * 0.05);
+  const baseScale = Math.max(width / imageWidth, height / imageHeight);
+  const scale = baseScale * (1.02 + progress * 0.045);
   const drawWidth = imageWidth * scale;
   const drawHeight = imageHeight * scale;
-  const drawX = (width - drawWidth) * 0.5;
-  const drawY = (height - drawHeight) * 0.5 + height * (0.015 - progress * 0.025);
+  const desktopShift = width > height ? width * 0.055 : 0;
+  const drawX = (width - drawWidth) * 0.5 + desktopShift;
+  const drawY = (height - drawHeight) * 0.5 + height * (0.01 - progress * 0.02);
 
   ctx.save();
   ctx.imageSmoothingEnabled = true;
   ctx.imageSmoothingQuality = "high";
-  ctx.globalAlpha = 0.98;
+  ctx.filter = "brightness(0.74) contrast(1.12) saturate(1.16)";
+  ctx.globalAlpha = 0.94;
   ctx.drawImage(image, drawX, drawY, drawWidth, drawHeight);
   ctx.restore();
+
+  return { drawX, drawY, drawWidth, drawHeight };
+}
+
+function drawWatermarkGuard(ctx, geometry) {
+  if (!geometry) {
+    return;
+  }
+
+  const { drawX, drawY, drawWidth, drawHeight } = geometry;
+  const patchX = drawX + drawWidth * 0.855;
+  const patchY = drawY + drawHeight * 0.735;
+  const patchWidth = drawWidth * 0.12;
+  const patchHeight = drawHeight * 0.18;
+  const patch = ctx.createRadialGradient(
+    patchX + patchWidth * 0.52,
+    patchY + patchHeight * 0.48,
+    patchWidth * 0.08,
+    patchX + patchWidth * 0.5,
+    patchY + patchHeight * 0.5,
+    Math.max(patchWidth, patchHeight) * 0.72,
+  );
+
+  patch.addColorStop(0, "rgba(106, 115, 122, 0.94)");
+  patch.addColorStop(0.55, "rgba(96, 105, 113, 0.82)");
+  patch.addColorStop(1, "rgba(80, 88, 96, 0)");
+
+  ctx.save();
+  ctx.fillStyle = patch;
+  ctx.fillRect(patchX, patchY, patchWidth, patchHeight);
+  ctx.restore();
+}
+
+function drawColorGrade(ctx, width, height, progress) {
+  const leftShadow = ctx.createLinearGradient(0, 0, width, 0);
+  leftShadow.addColorStop(0, "rgba(1, 1, 3, 0.9)");
+  leftShadow.addColorStop(0.32, "rgba(1, 1, 3, 0.58)");
+  leftShadow.addColorStop(0.58, "rgba(1, 1, 3, 0.12)");
+  leftShadow.addColorStop(1, "rgba(1, 1, 3, 0.36)");
+  ctx.fillStyle = leftShadow;
+  ctx.fillRect(0, 0, width, height);
+
+  const steelWash = ctx.createLinearGradient(0, height * 0.2, width, height);
+  steelWash.addColorStop(0, "rgba(16, 24, 36, 0.1)");
+  steelWash.addColorStop(0.54, "rgba(30, 47, 72, 0.22)");
+  steelWash.addColorStop(1, "rgba(108, 83, 48, 0.16)");
+  ctx.fillStyle = steelWash;
+  ctx.fillRect(0, 0, width, height);
+
+  const reflection = ctx.createLinearGradient(0, height * 0.67, width, height * 0.92);
+  reflection.addColorStop(0, "rgba(0, 0, 0, 0)");
+  reflection.addColorStop(0.55, "rgba(213, 180, 114, 0.08)");
+  reflection.addColorStop(1, "rgba(0, 0, 0, 0)");
+  ctx.fillStyle = reflection;
+  ctx.fillRect(0, 0, width, height);
+
+  const finalHold = clamp((progress - 0.86) / 0.14, 0, 1);
+  if (finalHold > 0) {
+    ctx.fillStyle = `rgba(5, 5, 8, ${finalHold * 0.18})`;
+    ctx.fillRect(0, 0, width, height);
+  }
 }
 
 function drawVignette(ctx, width, height) {
   const vignette = ctx.createRadialGradient(
-    width * 0.5,
-    height * 0.48,
+    width * 0.58,
+    height * 0.46,
     Math.min(width, height) * 0.2,
-    width * 0.5,
+    width * 0.52,
     height * 0.5,
-    Math.max(width, height) * 0.75,
+    Math.max(width, height) * 0.72,
   );
 
   vignette.addColorStop(0, "rgba(0, 0, 0, 0)");
-  vignette.addColorStop(0.68, "rgba(0, 0, 0, 0.1)");
-  vignette.addColorStop(1, "rgba(0, 0, 0, 0.64)");
+  vignette.addColorStop(0.62, "rgba(0, 0, 0, 0.16)");
+  vignette.addColorStop(1, "rgba(0, 0, 0, 0.84)");
   ctx.fillStyle = vignette;
   ctx.fillRect(0, 0, width, height);
 }
@@ -170,12 +242,15 @@ function drawFrame(canvas, image, progress) {
 
   ctx.clearRect(0, 0, width, height);
   drawBackdrop(ctx, width, height, progress);
-  drawImageContain(ctx, image, width, height, progress);
+  const geometry = drawImageContain(ctx, image, width, height, progress);
+  drawWatermarkGuard(ctx, geometry);
+  drawColorGrade(ctx, width, height, progress);
   drawVignette(ctx, width, height);
 }
 
 export default function ScrollSequence() {
   const sectionRef = useRef(null);
+  const stageRef = useRef(null);
   const canvasRef = useRef(null);
   const framesRef = useRef([]);
   const currentFrameRef = useRef(0);
@@ -197,7 +272,7 @@ export default function ScrollSequence() {
       return;
     }
 
-    const pixelRatio = Math.min(window.devicePixelRatio || 1, MAX_DEVICE_PIXEL_RATIO);
+    const pixelRatio = resolveCanvasPixelRatio();
     const width = Math.max(1, Math.round(window.innerWidth * pixelRatio));
     const height = Math.max(1, Math.round(window.innerHeight * pixelRatio));
 
@@ -304,6 +379,10 @@ export default function ScrollSequence() {
       const maxFrame = Math.max(0, frames.length - 1);
       const frameProgress = clamp(progress / LAST_FRAME_HOLD_START, 0, 1);
       targetFrameRef.current = frameProgress * maxFrame;
+      stageRef.current?.style.setProperty(
+        "--sequence-progress",
+        `${Math.round(progress * 10000) / 100}%`,
+      );
     };
 
     const ctx = gsap.context(() => {
@@ -367,7 +446,7 @@ export default function ScrollSequence() {
 
   return (
     <section id="experience" className="sequence-section" ref={sectionRef}>
-      <div className="sticky-stage">
+      <div className="sticky-stage" ref={stageRef}>
         <canvas
           className="sequence-canvas"
           ref={canvasRef}
@@ -376,6 +455,23 @@ export default function ScrollSequence() {
         />
 
         <div className="stage-polish" aria-hidden="true" />
+        <div className="sequence-hud" aria-hidden="true">
+          <div className="hud-spec">
+            <span>8K Grade</span>
+            <strong>Canvas Render</strong>
+          </div>
+          <div className="hud-spec">
+            <span>Calibre</span>
+            <strong>SX-600</strong>
+          </div>
+          <div className="hud-spec">
+            <span>Material</span>
+            <strong>Steel / Sapphire</strong>
+          </div>
+        </div>
+        <div className="sequence-progress" aria-hidden="true">
+          <span />
+        </div>
         <TextReveal sectionRef={sectionRef} />
 
         <div
@@ -385,7 +481,7 @@ export default function ScrollSequence() {
         >
           <div className="loading-brand">HOROLOGE</div>
           <div className="loading-status">
-            {loadState.error ? "Frame sequence unavailable" : "Loading sequence"}
+            {loadState.error ? "Frame sequence unavailable" : "Preparing studio frames"}
           </div>
           <div className="loading-track" aria-hidden="true">
             <span />

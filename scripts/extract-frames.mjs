@@ -15,7 +15,12 @@ if (!input) {
 await mkdir(outputDir, { recursive: true });
 
 const outputPattern = path.join(outputDir, "frame_%04d.jpg");
-const args = ["-y", "-i", input, "-vf", "fps=30", outputPattern];
+const filters = [
+  "fps=30",
+  "scale=1920:-2:flags=lanczos",
+  "delogo=x=1660:y=800:w=240:h=240:show=0",
+].join(",");
+const args = ["-y", "-i", input, "-vf", filters, "-q:v", "2", outputPattern];
 
 await new Promise((resolve, reject) => {
   const child = spawn(ffmpegPath, args, { stdio: "inherit" });

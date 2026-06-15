@@ -6,22 +6,27 @@ gsap.registerPlugin(ScrollTrigger);
 
 export const storyBlocks = [
   {
+    eyebrow: "01 / Origin",
     title: "The Art of Mechanical Time",
     subtitle: "Precision crafted for every second.",
   },
   {
+    eyebrow: "02 / Kinetics",
     title: "Engineered in Motion",
     subtitle: "Every component reveals its purpose.",
   },
   {
+    eyebrow: "03 / Anatomy",
     title: "Disassembled Beauty",
     subtitle: "A technical story told frame by frame.",
   },
   {
+    eyebrow: "04 / Endurance",
     title: "Crafted to Last",
     subtitle: "Premium materials. Perfect alignment.",
   },
   {
+    eyebrow: "05 / Legacy",
     title: "Built Beyond Time",
     subtitle: "Scroll. Explore. Experience.",
   },
@@ -122,7 +127,7 @@ export default function TextReveal({ sectionRef, blocks = storyBlocks }) {
                 copyRefs.current[index] = node;
               }}
             >
-              <span className="copy-step">{String(index + 1).padStart(2, "0")}</span>
+              <span className="copy-step">{block.eyebrow}</span>
               <h1>{block.title}</h1>
               <p>{block.subtitle}</p>
             </div>
