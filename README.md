@@ -1,4 +1,6 @@
-# HOROLOGE Scroll Sequence
+# DissectMotion
+
+Scroll. Split. Reveal.
 
 Production-ready React + Vite product showcase using a sticky full-screen canvas,
 GSAP ScrollTrigger, and a preloaded image sequence.
