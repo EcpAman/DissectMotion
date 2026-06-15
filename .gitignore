@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.env.*
+*.log
+
+# Local/generated or unrelated workspace artifacts
+losers-album/
+public/assets/
+91IMNLmfv8L._SL1500_.jpg
+separated keyboard component.png
